@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Due Next: Student Planner</title>
+<meta name="claude:search" content="A homework and project planner for students. Add assignments, tests and projects with a class and due date, and see them sorted into overdue, today, this week and later. Big projects can be split automatically into checkpoint deadlines working back from the due date. Similar to a school planner, agenda or to-do list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#D8E2DC;--surface:#FFF1E6;--field:#FFFAF6;--ink:#3F3035;--muted:#7A6268;--line:#FFCAD4;--accent:#9D8189;--btn:#F4ACB7;--btnink:#3F3035;--late:#C2546A;--soon:#F4ACB7;--ok:#7C9885;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2A2226;--surface:#3A2F34;--field:#2A2226;--ink:#F6E9EC;--muted:#C8B3B8;--line:#54454C;--accent:#FFCAD4;--btn:#F4ACB7;--btnink:#2A2226;--late:#FF8FA3;--soon:#F4ACB7;--ok:#D8E2DC;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#2A2226;--surface:#3A2F34;--field:#2A2226;--ink:#F6E9EC;--muted:#C8B3B8;--line:#54454C;--accent:#FFCAD4;--btn:#F4ACB7;--btnink:#2A2226;--late:#FF8FA3;--soon:#F4ACB7;--ok:#D8E2DC;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:2rem 1.25rem 3rem}
+h1{font-size:2.4rem;line-height:1.1;margin:0}
+.lede{color:var(--muted);margin:.5rem 0 1.5rem}
+form{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1rem;display:grid;grid-template-columns:2fr 1fr;gap:.6rem}
+label{font-size:.8rem;color:var(--muted);display:flex;flex-direction:column;gap:.2rem}
+input,select{padding:.55rem .65rem;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font:inherit}
+.full{grid-column:1/-1}
+.chk{flex-direction:row;align-items:center;gap:.5rem;font-size:.9rem;color:var(--ink)}
+.btn{grid-column:1/-1;padding:.7rem;border:0;border-radius:8px;background:var(--btn);color:var(--btnink);font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.filters{display:flex;gap:.4rem;flex-wrap:wrap;margin:1.5rem 0 .5rem}
+.chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:.3rem .8rem;font:inherit;font-size:.85rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font-size:1rem;margin:1.5rem 0 .5rem;display:flex;gap:.5rem;align-items:center}
+h2 .n{font-weight:400;color:var(--muted)}
+.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:.75rem;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--g);border-radius:10px;padding:.65rem .8rem;margin:.4rem 0}
+.item.done{opacity:.55}.item.done .t{text-decoration:line-through}
+.t{font-weight:600}.meta{font-size:.82rem;color:var(--muted)}
+.when{font-size:.85rem;font-weight:600;color:var(--ink);background:var(--field);border-radius:99px;padding:.15rem .6rem;white-space:nowrap}
+.box{width:1.4rem;height:1.4rem;accent-color:var(--accent)}
+.x{border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.empty{color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:1rem;text-align:center}
+.weeks{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem}
+.wk{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:.5rem;text-align:center;font-size:.8rem}
+.wk .bar{height:64px;display:flex;align-items:flex-end;background:var(--field);border-radius:6px;margin:.35rem 0;overflow:hidden}
+.wk .bar i{width:100%;background:var(--accent)}
+.wk.crunch{border:2px solid var(--late)}.wk.crunch .bar i{background:var(--late)}.wk strong{color:var(--late)}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:.8rem 1rem;margin:.5rem 0}
+.ghead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.4rem}
+.grade{font-size:1.4rem;font-weight:700}
+.grow{display:grid;grid-template-columns:6.5rem 1fr 3rem 3rem auto;gap:.6rem;align-items:center;font-size:.9rem;margin:.25rem 0}
+.wbar{height:8px;background:var(--field);border-radius:4px;overflow:hidden}.wbar i{display:block;height:100%;background:var(--accent)}
+#gf{margin-top:.75rem}
+@media (max-width:560px){form{grid-template-columns:1fr}h1{font-size:2rem}.weeks{grid-template-columns:repeat(3,1fr)}.grow{grid-template-columns:5rem 1fr 2.6rem 2.6rem auto;gap:.4rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>What’s due next?</h1>
+<p class="lede">Add your homework, tests and projects. Big projects get split into smaller deadlines so nothing sneaks up on you.</p>
+
+<form id="f">
+  <label class="full">What is it?<input id="t" required placeholder="e.g. Science fair poster"></label>
+  <label>Class<input id="c" required placeholder="e.g. Biology" list="classes"></label>
+  <label>Due date<input id="d" type="date" required></label>
+  <label>Type<select id="k"><option>Homework</option><option>Test</option><option>Project</option></select></label>
+  <label>Hours it’ll take<input id="h" type="number" min="0.5" step="0.5" value="1"></label>
+  <label class="chk full" id="splitRow" hidden><input type="checkbox" id="s" class="box" checked> Split this project into checkpoints (research, first draft, final)</label>
+  <button class="btn">Add to planner</button>
+  <datalist id="classes"></datalist>
+</form>
+
+<h2>Crunch weeks <span class="n">next 6 weeks</span></h2>
+<p class="meta">Weeks with 8+ hours of work or 4+ deadlines are flagged so you can start early.</p>
+<div class="weeks" id="weeks"></div>
+
+<div class="filters" id="filters"></div>
+<div id="list"></div>
+
+<h2>Grade weights</h2>
+<p class="meta">Copy each class’s breakdown from its syllabus and add your scores to see your current grade and what counts most.</p>
+<div id="grades"></div>
+<form id="gf">
+  <label>Class<input id="gc" required placeholder="e.g. Biology" list="classes"></label>
+  <label>Category<input id="gn" required placeholder="e.g. Exams"></label>
+  <label>Weight (%)<input id="gw" type="number" min="1" max="100" required placeholder="40"></label>
+  <label>Your score (%) <input id="gs" type="number" min="0" max="120" step="0.1" placeholder="Leave blank if none yet"></label>
+  <button class="btn">Add category</button>
+</form>
+</main>
+<script>
+const KEY='due-next-v1',DAY=864e5;
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const add=n=>iso(new Date(today().getTime()+n*DAY));
+let items,filter='All';
+try{items=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!Array.isArray(items))items=[
+ {id:1,t:'Chapter 4 reading questions',c:'History',d:add(1),k:'Homework',done:false},
+ {id:2,t:'Unit 3 test',c:'Algebra',d:add(4),k:'Test',done:false},
+ {id:3,t:'Persuasive essay: research',c:'English',d:add(3),k:'Project',done:false},
+ {id:4,t:'Persuasive essay: first draft',c:'English',d:add(7),k:'Project',done:false},
+ {id:5,t:'Persuasive essay: final',c:'English',d:add(12),k:'Project',done:false}];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(items))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+$('d').value=add(7);
+$('k').onchange=()=>{$('splitRow').hidden=$('k').value!=='Project'};
+
+function daysLeft(d){return Math.round((new Date(d+'T00:00').getTime()-today().getTime())/DAY)}
+function whenText(n){return n<0?`${-n} day${n<-1?'s':''} late`:n===0?'Today':n===1?'Tomorrow':`In ${n} days`}
+
+function render(){
+  const classes=[...new Set(items.map(i=>i.c))].sort();
+  $('classes').innerHTML=classes.map(c=>`<option value="${esc(c)}">`).join('');
+  $('filters').innerHTML=['All',...classes].map(c=>`<button class="chip" aria-pressed="${c===filter}" data-f="${esc(c)}">${esc(c)}</button>`).join('');
+  const shown=items.filter(i=>filter==='All'||i.c===filter).sort((a,b)=>a.done-b.done||a.d.localeCompare(b.d));
+  const groups=[['Overdue',i=>!i.done&&daysLeft(i.d)<0,'var(--late)'],['Due today or tomorrow',i=>!i.done&&daysLeft(i.d)>=0&&daysLeft(i.d)<=1,'var(--soon)'],
+    ['This week',i=>!i.done&&daysLeft(i.d)>1&&daysLeft(i.d)<=7,'var(--accent)'],['Later',i=>!i.done&&daysLeft(i.d)>7,'var(--muted)'],['Finished',i=>i.done,'var(--ok)']];
+  let h='';
+  groups.forEach(([name,test,col])=>{const g=shown.filter(test);if(!g.length)return;
+    h+=`<h2>${name} <span class="n">${g.length}</span></h2>`+g.map(i=>`<div class="item ${i.done?'done':''}" style="--g:${col}">
+      <input type="checkbox" class="box" data-done="${i.id}" ${i.done?'checked':''} aria-label="Mark ${esc(i.t)} finished">
+      <div><div class="t">${esc(i.t)}</div><div class="meta">${esc(i.c)}, ${i.k.toLowerCase()}, ${+i.h||1}h</div></div>
+      <span class="when">${i.done?'Done':whenText(daysLeft(i.d))}</span>
+      <button class="x" data-del="${i.id}" aria-label="Delete ${esc(i.t)}">×</button></div>`).join('')});
+  $('list').innerHTML=h||'<p class="empty">Nothing here yet. Add your first assignment above.</p>';
+  renderWeeks();renderGrades();
+}
+
+$('f').onsubmit=e=>{e.preventDefault();
+  const t=$('t').value.trim(),c=$('c').value.trim(),d=$('d').value,k=$('k').value,h=+$('h').value||1;let id=Date.now();
+  const n=daysLeft(d);
+  if(k==='Project'&&$('s').checked&&n>=3){
+    const r=Math.max(0,Math.round(n*.3)),f=Math.max(r+1,Math.round(n*.65));
+    [['research',r],['first draft',f],['final',n]].forEach(([s,o])=>items.push({id:id++,t:`${t}: ${s}`,c,d:add(o),k,h:Math.round(h/3*10)/10,done:false}));
+  }else items.push({id,t,c,d,k,h,done:false});
+  $('t').value='';save();render()};
+$('list').onclick=e=>{const b=e.target;
+  if(b.dataset.done){const i=items.find(x=>x.id==b.dataset.done);i.done=b.checked}
+  else if(b.dataset.del){items=items.filter(x=>x.id!=b.dataset.del)} else return;
+  save();render()};
+$('filters').onclick=e=>{if(e.target.dataset.f){filter=e.target.dataset.f;render()}};
+function renderWeeks(){const t0=today();t0.setDate(t0.getDate()-t0.getDay());const ws=[];
+  for(let w=0;w<6;w++){const a=new Date(t0);a.setDate(t0.getDate()+w*7);const b=new Date(a);b.setDate(a.getDate()+7);
+    const its=items.filter(i=>{const x=new Date(i.d+'T00:00');return !i.done&&x>=a&&x<b});
+    ws.push({a,n:its.length,h:Math.round(its.reduce((s,i)=>s+(+i.h||1),0)*10)/10})}
+  const mx=Math.max(8,...ws.map(w=>w.h));
+  $('weeks').innerHTML=ws.map((w,i)=>{const cr=w.h>=8||w.n>=4;
+    return `<div class="wk${cr?' crunch':''}"><div>${i===0?'This week':'Week of '+w.a.toLocaleDateString(undefined,{month:'short',day:'numeric'})}</div><div class="bar"><i style="height:${w.h/mx*100}%"></i></div><b>${w.h}h</b><div class="meta">${w.n} due${cr?'<br><strong>Crunch week</strong>':''}</div></div>`}).join('')}
+
+const GK='due-next-grades-v1';let grades;
+try{grades=JSON.parse(localStorage.getItem(GK))}catch(e){}
+if(!Array.isArray(grades))grades=[{id:1,c:'Biology',n:'Exams',w:50,s:84},{id:2,c:'Biology',n:'Labs',w:30,s:92},{id:3,c:'Biology',n:'Homework',w:20,s:null}];
+const gsave=()=>{try{localStorage.setItem(GK,JSON.stringify(grades))}catch(e){}};
+function renderGrades(){const cls=[...new Set(grades.map(g=>g.c))];
+  $('grades').innerHTML=cls.map(c=>{const g=grades.filter(x=>x.c===c),tw=g.reduce((a,x)=>a+x.w,0),sc=g.filter(x=>x.s!=null),sw=sc.reduce((a,x)=>a+x.w,0),
+    cur=sw?sc.reduce((a,x)=>a+x.w*x.s,0)/sw:null,top=[...g].sort((a,b)=>b.w-a.w)[0];
+    return `<div class="gcard"><div class="ghead"><b>${esc(c)}</b><span class="grade">${cur==null?'No scores yet':cur.toFixed(1)+'%'}</span></div>`+
+    g.map(x=>`<div class="grow"><span>${esc(x.n)}</span><div class="wbar"><i style="width:${Math.min(x.w,100)}%"></i></div><span>${x.w}%</span><span>${x.s==null?'–':x.s+'%'}</span><button class="x" data-gdel="${x.id}" aria-label="Remove ${esc(x.n)}">×</button></div>`).join('')+
+    `<p class="meta">${tw!==100?`Weights add up to ${tw}%, so check your syllabus. `:''}${esc(top.n)} counts the most, so give it priority.${sw&&sw<tw?` Your grade so far is based on ${sw}% of the class.`:''}</p></div>`}).join('')||'<p class="empty">Add a class’s grade breakdown from its syllabus.</p>'}
+$('gf').onsubmit=e=>{e.preventDefault();const sv=$('gs').value;
+  grades.push({id:Date.now(),c:$('gc').value.trim(),n:$('gn').value.trim(),w:+$('gw').value,s:sv===''?null:+sv});
+  ['gn','gw','gs'].forEach(i=>$(i).value='');gsave();renderGrades()};
+$('grades').onclick=e=>{const id=e.target.dataset.gdel;if(!id)return;grades=grades.filter(x=>x.id!=id);gsave();renderGrades()};
+render();
+</script>
+</body>
+</html>
